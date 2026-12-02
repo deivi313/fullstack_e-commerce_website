@@ -6,9 +6,6 @@ import Stripe from "stripe"
 const currency = 'usd'
 const deliveryCharge = 10
 
-//gateway initialize
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
-
 // Placing orders using cash on delivery method
 const placeOrder = async (req, res) => {
   try {
@@ -37,6 +34,11 @@ const placeOrder = async (req, res) => {
 // Placing orders using Stripe method
 const placeOrderStripe = async (req, res) => {
   try {
+    const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeSecretKey) {
+      throw new Error("STRIPE_SECRET_KEY is not configured");
+    }
+    const stripe = new Stripe(stripeSecretKey);
 
     const { userId, items, amount, address } = req.body;
     const { origin } = req.headers
