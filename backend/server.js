@@ -8,18 +8,30 @@ import productRouter from "./routes/productRoute.js";
 import cartRouter from "./routes/cartRoute.js";
 import orderRouter from "./routes/orderRoute.js";
 
-//app start
 const app = express();
 const port = process.env.PORT || 4000;
-connectDB();
+
 connectCloudinary();
 
 //middleware
 app.use(express.json());
 app.use(cors());
 
-//api endpoints
+// siguro që DB është e lidhur para çdo kërkese
+let dbReady = null;
+app.use(async (req, res, next) => {
+  try {
+    if (!dbReady) dbReady = connectDB();
+    await dbReady;
+    next();
+  } catch (err) {
+    console.error("DB connection failed:", err.message);
+    dbReady = null;
+    res.status(500).json({ success: false, message: "Database connection failed" });
+  }
+});
 
+//api endpoints
 app.use("/api/user", userRouter);
 app.use("/api/product", productRouter);
 app.use("/api/cart", cartRouter);
@@ -29,6 +41,11 @@ app.get("/", (req, res) => {
   res.send("API working");
 });
 
-app.listen(port, () => {
-  console.log("Server started on port ", port);
-});
+// lokalisht niset normalisht, në Vercel jo
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log("Server started on port ", port);
+  });
+}
+
+export default app;
